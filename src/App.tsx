@@ -145,6 +145,12 @@ export default function App() {
     },
   ]);
 
+  // Keep messages reference for the syncing interval
+  const messagesRef = React.useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
   // Coordinate-based map telemetry registry
   const [mapLocations, setMapLocations] = useState<Record<string, MapLocation>>({
     'B4': { coord: 'B4', name: 'Ceelka weyn ee Ceel-Dahir', type: 'water', status: '88% awood ah - Caadi', reporter: 'Muxsin Jaamac', metric: 'Kaamil ah' },
@@ -197,7 +203,8 @@ export default function App() {
         } else if (next === 50) {
           setSyncLogs(prevLogs => [...prevLogs, '-> Isku xirka xogta SSD ee awoodaha gobolka...']);
         } else if (next === 80) {
-          setSyncLogs(prevLogs => [...prevLogs, `✔ Ku daraya fariimaha qorshaysan ee goobta (Tirada: ${messages.filter(m => m.status === 'queued').length})`]);
+          const queuedCount = messagesRef.current.filter(m => m.status === 'queued').length;
+          setSyncLogs(prevLogs => [...prevLogs, `✔ Ku daraya fariimaha qorshaysan ee goobta (Tirada: ${queuedCount})`]);
           // Mark all queued messages as sent
           setMessages(msgs => msgs.map(m => m.status === 'queued' ? { ...m, status: 'sent' } : m));
         } else if (next >= 100) {
@@ -210,7 +217,7 @@ export default function App() {
 
           // Add a success entry to the operational logs
           const syncSuccessLog: LogEntry = {
-            id: Date.now().toString(),
+            id: 'sync-' + Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9),
             time: nowStr,
             title: 'CUSBOONAYSIIN GUUL AH',
             desc: 'Dhamaan xogta kaydka iyo fariimaha SSB waa la is dhex-geliyay maanta.',
@@ -231,7 +238,7 @@ export default function App() {
     }, 450);
 
     return () => clearInterval(pulseInterval);
-  }, [syncStatus, messages]);
+  }, [syncStatus]);
 
   // Adjust resource modal triggers
   const handleOpenAdjustment = (resource: 'BIYAHA' | 'RAASHINKA' | 'TAMARTA') => {
@@ -256,7 +263,7 @@ export default function App() {
     }
 
     const newLog: LogEntry = {
-      id: Date.now().toString(),
+      id: 'adjust-log-' + Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9),
       time: nowStr,
       title: `${adjustingResource} GACANTA LA ISOO NOQDAY`,
       desc: adjustmentReason || `Isbaddel toos ah oo lagu sameeyay heerka ${adjustingResource.toLowerCase()}.`,
@@ -282,7 +289,7 @@ export default function App() {
 
     const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3';
     const newMsg: Message = {
-      id: Date.now().toString(),
+      id: 'msg-' + Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9),
       from: `Garowe HQ (${operator})`,
       to: draftTo || 'Dhamaan Xarumaha',
       text: draftText,
@@ -297,7 +304,7 @@ export default function App() {
     // Push into system logs too
     setLogs(prev => [
       {
-        id: Date.now().toString() + '-log',
+        id: 'msg-log-' + Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9),
         time: nowStr,
         title: 'FARRIIN REER GUURA LABA KA HELAY',
         desc: `Fariinta waxaa loo qorsheeyay is-gaarsiinta SSB (${draftChannel}) ee u socota ${newMsg.to}.`,
@@ -333,7 +340,7 @@ export default function App() {
     const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3';
     setLogs(prev => [
       {
-        id: Date.now().toString() + '-map-log',
+        id: 'map-log-' + Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9),
         time: nowStr,
         title: `MEEL GAAR AH LAKU DARAY [${selectedCoord}]`,
         desc: `Goobta cusub ee ${tempLocationName} ayaa hadda la geeyay nidaamka.`,
@@ -573,7 +580,7 @@ export default function App() {
 
                 {/* 10x10 Tactical Grid Matrix representation */}
                 <div id="tactical-matrix-body" className="grid grid-cols-10 gap-1 bg-[#121212] p-1.5 border border-neutral-800 select-none text-center">
-                  {cols.map((col_letter) => 
+                  {cols.flatMap((col_letter) => 
                     rows.map((row_num) => {
                       const calculatedCoord = `${col_letter}${row_num}`;
                       const matchedItem = mapLocations[calculatedCoord];
@@ -674,7 +681,7 @@ export default function App() {
                         const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3';
                         setLogs(prev => [
                           {
-                            id: Date.now().toString(),
+                            id: 'remove-log-' + Date.now().toString() + '-' + Math.random().toString(36).substring(2, 9),
                             time: nowStr,
                             title: `CALAAMAD LA TIRTIRAY [${selectedCoord}]`,
                             desc: 'Calaamadda ayaa laga saaray nidaamka offline-ka ah ee goobta.',
