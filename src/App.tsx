@@ -19,10 +19,24 @@ import {
   Layers,
   Map,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  FolderOpen,
+  FileText,
+  Save,
+  Trash2
 } from 'lucide-react';
 
 // Interfaces for our state elements
+interface TacticalFile {
+  id: string;
+  name: string;
+  size: string;
+  type: 'qoraal' | 'tixraac' | 'shaxda'; // text, reference, layout/table
+  updatedAt: string;
+  content: string;
+  operator: string;
+}
+
 interface LogEntry {
   id: string;
   time: string;
@@ -59,7 +73,45 @@ export default function App() {
   const [tamarta, setTamarta] = useState<number>(41);
 
   // Active tab selection
-  const [activeTab, setActiveTab] = useState<'DASHBOARD' | 'MAP' | 'MESSAGES'>('DASHBOARD');
+  const [activeTab, setActiveTab] = useState<'DASHBOARD' | 'MAP' | 'MESSAGES' | 'FILES'>('DASHBOARD');
+
+  // Online/Offline Files storage state
+  const [appFiles, setAppFiles] = useState<TacticalFile[]>([
+    {
+      id: 'file-1',
+      name: 'Qorshaha_Biyaha_Garowe.txt',
+      size: '2.4 KB',
+      type: 'qoraal',
+      updatedAt: '03:45 GMT+3',
+      operator: 'Garaad Cali',
+      content: 'HAB-DHISKA QAYBINTA BIYAHA DEGMOOYINKA BARI:\n\n1. Ceelka weyn ee Ceel-Dahir (B4) wuxuu bixiyaa biyo ku filan 80% gobolka.\n2. Haddii bamka ceelka 4 uu daciifo, u weeci qaybinta dhanka mishiinka Solar-ka ee F2 si loo kaydiyo korontada.\n3. Qorshaha qaybintu waa is-bedbedelayaa hadba heerka roobka iyo cimilada.'
+    },
+    {
+      id: 'file-2',
+      name: 'Habraaca_Kaydinta_Raashinka.txt',
+      size: '1.8 KB',
+      type: 'tixraac',
+      updatedAt: '01:12 GMT+3',
+      operator: 'Xaliimo Cilmi',
+      content: 'PROTOKOLKA BAKHAARKA RASHINKA WEYN (D8):\n\n- Istihlaaka maalin laha ah ee hadhuudhka waa inuusan dhaafin 2.1 tan.\n- Isbaddallada heerka kaydka waxaa lala socdaa gacanta maalin kasta afarta galabnimo.\n- Diyaari xogta kaydka si SSB-raadiyow loogu gudbiyo xarumaha kale xilliga isku-dhaweynta.'
+    },
+    {
+      id: 'file-3',
+      name: 'Xogta_Mishiinka_Solar-ka.json',
+      size: '1.2 KB',
+      type: 'shaxda',
+      updatedAt: '02:50 GMT+3',
+      operator: 'Eng. Cabdi',
+      content: '{\n  "station": "Bosaso Battery Bank Relay",\n  "panels_active": 18,\n  "battery_level": "41%",\n  "current_frequency": "50.1 Hz",\n  "inverter_temp": "38C",\n  "operational_mode": "SOLAR_HYBRID"\n}'
+    }
+  ]);
+
+  // Selected file and edit state
+  const [selectedFileId, setSelectedFileId] = useState<string>('file-1');
+  const [newFileName, setNewFileName] = useState<string>('');
+  const [newFileType, setNewFileType] = useState<'qoraal' | 'tixraac' | 'shaxda'>('qoraal');
+  const [newFileContent, setNewFileContent] = useState<string>('');
+  const [editedContent, setEditedContent] = useState<string>('');
 
   // Synchronizer simulation state values
   const [syncStatus, setSyncStatus] = useState<'OFFLINE' | 'SYNCING' | 'ONLINE'>('OFFLINE');
@@ -150,6 +202,14 @@ export default function App() {
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  // Synchronize dynamic text editor value when current selected file changes
+  useEffect(() => {
+    const activeFile = appFiles.find(f => f.id === selectedFileId);
+    if (activeFile) {
+      setEditedContent(activeFile.content);
+    }
+  }, [selectedFileId]);
 
   // Coordinate-based map telemetry registry
   const [mapLocations, setMapLocations] = useState<Record<string, MapLocation>>({
@@ -977,6 +1037,234 @@ export default function App() {
 
           </div>
 
+          {activeTab === 'FILES' && (
+            <div id="tab-files-container" className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8 animate-fade-in font-mono text-xs">
+              
+              {/* Column 1: File Browser (4 cols) */}
+              <div className="lg:col-span-4 border-2 border-neutral-800 bg-[#0E0E0E] p-4 flex flex-col justify-between space-y-4">
+                <div>
+                  <h4 className="text-xs font-black text-[#FFD700] uppercase tracking-widest border-b border-neutral-900 pb-2 mb-4 flex items-center gap-1.5">
+                    <FolderOpen size={16} />
+                    KAYDKA FIILYADA OPERATIONAL-KA
+                  </h4>
+
+                  {/* File List */}
+                  <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+                    {appFiles.map((file) => {
+                      const isSelected = selectedFileId === file.id;
+                      return (
+                        <div
+                          key={file.id}
+                          onClick={() => { setSelectedFileId(file.id); playSoundEffect(1100, 0.08); }}
+                          className={`p-3 border cursor-pointer select-none text-left transition-all relative ${
+                            isSelected 
+                              ? 'bg-[#FFD700] border-white text-black font-extrabold' 
+                              : 'bg-[#090909] border-neutral-850 text-gray-300 hover:bg-neutral-800'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 mb-1">
+                            <FileText size={14} className={isSelected ? 'text-black' : 'text-[#FFD700]'} />
+                            <span className="truncate uppercase font-bold tracking-tight text-[11px]">{file.name}</span>
+                          </div>
+                          
+                          <div className="flex justify-between items-center text-[9px] opacity-70 border-t border-neutral-900/30 pt-1 mt-1">
+                            <span>SAYSKA: {file.size}</span>
+                            <span>SAACADDA: {file.updatedAt}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Form to create a new file */}
+                <div className="border border-neutral-800 bg-[#070707] p-3 text-left">
+                  <span className="text-[10px] font-black text-[#FFD700] uppercase tracking-widest block mb-1.5">MASHIINKA FAYLAL DEGEED</span>
+                  
+                  <div className="space-y-2">
+                    <div>
+                      <input 
+                        type="text"
+                        placeholder="magaca_faylka.txt"
+                        value={newFileName}
+                        onChange={(e) => setNewFileName(e.target.value)}
+                        className="w-full bg-[#151515] text-white border border-neutral-800 px-2 py-1.5 text-xs focus:outline-none focus:border-[#FFD700] uppercase placeholder-neutral-700 rounded-none text-[11px]"
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <select
+                        value={newFileType}
+                        onChange={(e) => setNewFileType(e.target.value as any)}
+                        className="bg-[#151515] text-white border border-neutral-800 px-1.5 py-1.5 focus:outline-none focus:border-[#FFD700] uppercase rounded-none text-[10px]"
+                      >
+                        <option value="qoraal">TEXT (.TXT)</option>
+                        <option value="tixraac">SOP (.TXT)</option>
+                        <option value="shaxda">DATA (.JSON)</option>
+                      </select>
+                      
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!newFileName.trim()) return;
+                          let fixedName = newFileName.trim().replace(/\s+/g, '_');
+                          if (!fixedName.includes('.')) {
+                            fixedName += newFileType === 'shaxda' ? '.json' : '.txt';
+                          }
+
+                          const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3';
+                          const sizeEst = `${(Math.random() * 2 + 0.5).toFixed(1)} KB`;
+                          
+                          const newFileObj: TacticalFile = {
+                            id: 'file-' + Date.now().toString(),
+                            name: fixedName,
+                            size: sizeEst,
+                            type: newFileType,
+                            updatedAt: nowStr,
+                            operator: operator,
+                            content: newFileType === 'shaxda' ? '{\n  "station": "",\n  "status": "active"\n}' : 'DIIWAANKA MAAMULKA CUSUB:\n\nQor faahfaahinta ddiwanka la xiriira qorshayaasha offline-ka ah...'
+                          };
+
+                          setAppFiles(prev => [...prev, newFileObj]);
+                          setSelectedFileId(newFileObj.id);
+                          setNewFileName('');
+
+                          setLogs(prev => [
+                            {
+                              id: 'create-file-' + Date.now().toString(),
+                              time: nowStr,
+                              title: `FAYL CUSUB CUSBOONAYSIYAY`,
+                              desc: `Faylka ${fixedName} ayaa lagu kaydiyay nidaamka offline-ka ah.`,
+                              user: operator,
+                              type: 'success'
+                            },
+                            ...prev
+                          ]);
+
+                          playSoundEffect(1450, 0.2, 'sine');
+                        }}
+                        className="bg-[#FFD700] text-black hover:bg-white font-extrabold uppercase transition-colors text-[10px] rounded-none py-1.5"
+                      >
+                        XAQIIJI FAYL
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Column 2: File Editor (8 cols) */}
+              <div className="lg:col-span-8 border-2 border-neutral-800 bg-[#0A0A0A] p-5 flex flex-col justify-between min-h-[460px]">
+                {(() => {
+                  const activeFile = appFiles.find(f => f.id === selectedFileId);
+                  
+                  if (!activeFile) {
+                    return (
+                      <div className="flex-grow flex flex-col justify-center items-center text-center text-gray-500 py-24">
+                        <p className="text-sm">Faylna ma doorna ama fiilyadu waa madhan yihiin.</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="flex-grow flex flex-col justify-between h-full">
+                      <div className="flex-grow flex flex-col mb-4">
+                        <div className="flex justify-between items-center mb-3 pb-2 border-b border-neutral-900">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] bg-neutral-900 border border-neutral-800 text-[#FFD700] px-2 py-0.5 uppercase font-bold">
+                              {activeFile.type === 'qoraal' ? 'TEXT' : activeFile.type === 'tixraac' ? 'PROTOCOL' : 'DATA'}
+                            </span>
+                            <span className="text-white font-black uppercase text-xs tracking-tight">{activeFile.name}</span>
+                          </div>
+                          <span className="text-[10px] text-gray-500 uppercase">La diyaariyay: {activeFile.operator}</span>
+                        </div>
+
+                        {/* Live Text Area editor */}
+                        <div className="flex-grow relative border border-neutral-800 bg-[#070707] p-2">
+                          <textarea
+                            value={editedContent}
+                            onChange={(e) => setEditedContent(e.target.value)}
+                            className="w-full h-[280px] bg-transparent text-green-400 font-mono text-xs focus:outline-none resize-none leading-relaxed p-2 uppercase placeholder-neutral-800"
+                            placeholder="Qor ama wax ka badal qoraallada faylka..."
+                          />
+                        </div>
+                      </div>
+
+                      {/* Action trigger buttons */}
+                      <div className="flex justify-between items-center border-t border-neutral-900 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Ma hubtaa in aad rabto in aad tirtirto faylka ${activeFile.name}?`)) {
+                              const nextFiles = appFiles.filter(f => f.id !== activeFile.id);
+                              setAppFiles(nextFiles);
+                              
+                              if (nextFiles.length > 0) {
+                                setSelectedFileId(nextFiles[0].id);
+                              }
+                              
+                              const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3';
+                              setLogs(prev => [
+                                {
+                                  id: 'delete-file-' + Date.now().toString(),
+                                  time: nowStr,
+                                  title: `FAYL LA TIRTIRAY`,
+                                  desc: `Faylka ${activeFile.name} la tirtiray nidaamka unugga.`,
+                                  user: operator,
+                                  type: 'warn'
+                                },
+                                ...prev
+                              ]);
+
+                              playSoundEffect(200, 0.4, 'sawtooth');
+                            }
+                          }}
+                          className="bg-transparent text-red-500 hover:text-red-400 font-bold uppercase tracking-wider text-[11px] hover:underline cursor-pointer border-none flex items-center gap-1.5"
+                        >
+                          <Trash2 size={13} />
+                          TIRTIR FAYLKA
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            // Save file
+                            setAppFiles(prev => prev.map(f => f.id === activeFile.id ? { 
+                              ...f, 
+                              content: editedContent,
+                              updatedAt: new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3',
+                              operator: operator
+                            } : f));
+
+                            const nowStr = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' GMT+3';
+                            setLogs(prev => [
+                              {
+                                  id: 'save-file-' + Date.now().toString(),
+                                  time: nowStr,
+                                  title: `FAYL LA BADALAY`,
+                                  desc: `Isbaddel kumeelgaar ah ayaa lagu sameeyay faylka ${activeFile.name}.`,
+                                  user: operator,
+                                  type: 'info'
+                              },
+                              ...prev
+                            ]);
+
+                            playSoundEffect(1200, 0.15, 'triangle');
+                          }}
+                          className="bg-[#FFD700] text-black hover:bg-white px-6 py-2.5 font-black uppercase text-xs tracking-wider transition-colors cursor-pointer rounded-none flex items-center gap-1.5"
+                        >
+                          <Save size={13} />
+                          KAYDI FAYLKA
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+            </div>
+          )}
+
         </main>
 
         {/* BRUTALIST GRID FOOTER INTERACTS (Perfect reproduction of Design HTML layout!) */}
@@ -1014,6 +1302,14 @@ export default function App() {
                   </span>
                 )}
               </p>
+            </div>
+
+            <div 
+              onClick={() => { setActiveTab('FILES'); playSoundEffect(400, 0.15, 'triangle'); }}
+              className={`group cursor-pointer select-none transition-all ${activeTab === 'FILES' ? 'opacity-100 scale-100' : 'opacity-40 hover:opacity-80'}`}
+            >
+              <p className="text-xs text-gray-500 mb-1 tracking-widest font-mono">04</p>
+              <p className="text-2xl font-black uppercase text-[#F2F2F2] group-hover:text-[#FFD700] transition-colors tracking-tight">FIILLYADA</p>
             </div>
 
           </div>
